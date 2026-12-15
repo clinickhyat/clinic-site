@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>لوحة الطبيب — المعاينات</title>
+<style>
+  :root{--teal:#0e6f66;--teal2:#12a394;--ink:#123;--muted:#7a8f8a;--line:#dfecea;--card:#fff;--red:#e2412f;--gold:#c98a06}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef7f5;color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,"Noto Kufi Arabic",sans-serif}
+  .shell{max-width:520px;margin:0 auto;padding:10px 10px 30px}
+  .head{background:linear-gradient(160deg,#0e6f66,#0b5a53);color:#eafff9;border-radius:18px;padding:16px;text-align:center;margin-bottom:12px}
+  .head h1{margin:0;font-size:19px;font-weight:900}
+  .head p{margin:6px 0 0;font-size:11.5px;color:#b7e6dd}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .box h2{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:6px}
+  .box h2:before{content:"";width:4px;height:16px;border-radius:4px;background:var(--teal2)}
+  label{display:block;font-size:11.5px;font-weight:800;color:#3f625d;margin:8px 0 4px}
+  input,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-family:inherit;font-size:13px;background:#fbfefd}
+  textarea{min-height:92px;resize:vertical}
+  button{border:0;border-radius:11px;padding:12px;font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;width:100%}
+  .primary{background:var(--teal);color:#fff}
+  .ghost{background:#f2fbf8;color:#134e4a;border:1px solid var(--line)}
+  .row{display:flex;gap:8px}
+  .msg{font-size:12px;font-weight:800;margin-top:8px;min-height:16px}
+  .msg.err{color:var(--red)} .msg.ok{color:#0a7d63}
+  .item{border:1px solid var(--line);border-radius:13px;padding:11px;margin-bottom:8px;background:#fbfefd;cursor:pointer}
+  .item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .item .nm{font-size:13.5px;font-weight:900}
+  .item .no{font-size:11px;color:var(--muted);font-weight:800;direction:ltr}
+  .tag{font-size:10px;font-weight:900;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .tag.high{background:#fdeceb;color:#a3221a}
+  .tag.med{background:#fff6dd;color:var(--gold)}
+  .tag.low{background:#eafaf5;color:#0a7d63}
+  .tag.new{background:#eaf1fb;color:#1d4d84}
+  .kv{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border:0}
+  .kv b{font-weight:900}
+  .ans{font-size:12px;line-height:1.8;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .ans i{font-style:normal;color:var(--muted);font-weight:800}
+  .hide{display:none!important}
+  .foot{text-align:center;font-size:10.5px;color:var(--muted);margin-top:14px;line-height:1.8}
+  .pill{display:inline-block;background:#eafaf5;color:#0a7d63;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900;margin:2px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="head">
+    <h1>👨‍⚕️ لوحة الطبيب</h1>
+    <p id="clinicLine">المعاينات الواردة من المرضى</p>
+  </div>
+
+  <!-- تسجيل الدخول -->
+  <div class="box" id="loginBox">
+    <h2>تسجيل الدخول</h2>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="username" placeholder="doctor@clinic.com">
+    <label for="pass">كلمة المرور</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div style="margin-top:12px"><button class="primary" id="loginBtn">دخول</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <!-- القائمة -->
+  <div class="box hide" id="listBox">
+    <div class="row" style="margin-bottom:10px">
+      <button class="ghost" id="refreshBtn">🔄 تحديث</button>
+      <button class="ghost" id="logoutBtn">خروج</button>
+    </div>
+    <h2>المعاينات (<span id="count">0</span>)</h2>
+    <div id="list"></div>
+  </div>
+
+  <!-- التفاصيل -->
+  <div class="box hide" id="detailBox">
+    <div class="row" style="margin-bottom:10px">
+      <button class="ghost" id="backBtn">→ عودة للقائمة</button>
+      <button class="ghost" id="cardBtn">🩺 البطاقة</button>
+    </div>
+    <h2 id="dTitle">تفاصيل المعاينة</h2>
+    <div id="dBody"></div>
+    <label for="note">ردّ الطبيب — يُرسَل للمريض في تليجرام فوراً</label>
+    <textarea id="note" placeholder="اكتب خلاصة المعاينة والخطوة التالية…"></textarea>
+    <div style="margin-top:10px"><button class="primary" id="sendBtn">📨 إرسال الرد للمريض</button></div>
+    <div class="msg" id="sendMsg"></div>
+  </div>
+
+  <div class="foot">جميع الحقوق محفوظة © · إدارة النظام: smartclinic1997@gmail.com<br>المعاينة أولية وليست تشخيصاً طبياً</div>
+</div>
+
+<script>window.__DOC__={base:"https://ebuumyqofptnjjaujlyd.supabase.co/functions/v1/telegram-bot"};</script>
+<script>
+(function(){
+  var CFG = window.__DOC__ || {};
+  var BASE = CFG.base || '';
+  var S = { token:'', clinic:'', cards:[], current:null };
+
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function api(action, body){
+    return fetch(BASE + '?action=' + encodeURIComponent(action), {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + (S.token||'')},
+      body: JSON.stringify(body||{})
+    }).then(function(r){ return r.json().catch(function(){ return {ok:false,error:'رد غير صالح'}; }); });
+  }
+
+  function save(){ try{ localStorage.setItem('doc_token', S.token); }catch(_){} }
+  function restore(){ try{ return localStorage.getItem('doc_token')||''; }catch(_){ return ''; } }
+
+  function login(){
+    var email = el('email').value.trim(), pass = el('pass').value;
+    if(!email || !pass){ el('loginMsg').className='msg err'; el('loginMsg').textContent='أدخل البريد وكلمة المرور'; return; }
+    el('loginMsg').className='msg'; el('loginMsg').textContent='جارٍ الدخول…';
+    api('doctor_login', { email:email, password:pass }).then(function(r){
+      if(!r.ok || !r.token){ el('loginMsg').className='msg err'; el('loginMsg').textContent = r.error || 'بيانات غير صحيحة'; return; }
+      S.token = r.token; S.clinic = r.clinic || {}; save();
+      el('loginMsg').className='msg ok'; el('loginMsg').textContent='تم الدخول';
+      showList();
+    }).catch(function(e){ el('loginMsg').className='msg err'; el('loginMsg').textContent = 'تعذّر الاتصال'; });
+  }
+
+  function showList(){
+    el('loginBox').classList.add('hide');
+    el('listBox').classList.remove('hide');
+    el('detailBox').classList.add('hide');
+    if(S.clinic && S.clinic.name) el('clinicLine').textContent = S.clinic.name;
+    el('list').innerHTML = '<div class="msg">جارٍ التحميل…</div>';
+    api('doctor_cards', {}).then(function(r){
+      if(!r.ok){ el('list').innerHTML = '<div class="msg err">'+esc(r.error||'تعذّر التحميل')+'</div>'; return; }
+      S.cards = r.cards || [];
+      el('count').textContent = S.cards.length;
+      if(!S.cards.length){ el('list').innerHTML = '<div class="msg">لا توجد معاينات بعد.</div>'; return; }
+      el('list').innerHTML = S.cards.map(function(c,i){
+        var u = (c.urgency==='high'||c.urgency==='emergency') ? '<span class="tag high">عاجل</span>'
+              : c.urgency==='medium' ? '<span class="tag med">متوسط</span>'
+              : c.status==='doctor_reviewed' ? '<span class="tag low">تم الرد</span>'
+              : '<span class="tag new">جديد</span>';
+        return '<div class="item" data-i="'+i+'"><div class="top"><div><div class="nm">'+esc(c.patient_name||'مريض')+'</div>'+
+               '<div class="no">'+esc(c.preview_no||'')+' · '+esc((c.created_at||'').slice(0,10))+'</div></div>'+u+'</div></div>';
+      }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('.item'), function(node){
+        node.onclick = function(){ openCard(parseInt(node.getAttribute('data-i'),10)); };
+      });
+    });
+  }
+
+  function openCard(i){
+    var c = S.cards[i]; if(!c) return;
+    S.current = c;
+    el('listBox').classList.add('hide');
+    el('detailBox').classList.remove('hide');
+    el('dTitle').textContent = 'معاينة ' + (c.preview_no||'');
+    var rep = c.ai_report || {};
+    var hypos = (rep.hypotheses||[]).map(function(h){
+      var p = Math.round((h.probability||0)*100);
+      return '<div class="kv"><b>'+esc(h.diagnosis||'')+'</b><span>'+p+'٪</span></div>';
+    }).join('') || '<div class="kv"><span>—</span></div>';
+    var missing = (rep.missing||[]).map(function(m){ return '<span class="pill">'+esc(m)+'</span>'; }).join('') || '—';
+    var flags = (rep.red_flags||[]);
+    var ans = (c.ai_answers||[]).map(function(a){ return '<div class="ans"><i>'+esc(a.q||'')+'</i><br>'+esc(a.a||'')+'</div>'; }).join('') || '<div class="ans">لا توجد إجابات محفوظة</div>';
+    var teeth = c.teeth && typeof c.teeth==='object' ? Object.keys(c.teeth) : [];
+    var mine = teeth.filter(function(k){ return c.teeth[k]==='pick'; });
+    var need = teeth.filter(function(k){ return c.teeth[k]==='implant'; });
+    var svc = (c.services||[]).map(function(s){ return '<span class="pill">'+esc(typeof s==='string'?s:(s.label||s.id))+'</span>'; }).join('') || '—';
+    el('dBody').innerHTML =
+      '<div class="kv"><b>المريض</b><span>'+esc(c.patient_name||'—')+'</span></div>'+
+      '<div class="kv"><b>الهاتف</b><span dir="ltr">'+esc(c.patient_phone||'—')+'</span></div>'+
+      '<div class="kv"><b>التاريخ</b><span>'+esc((c.created_at||'').slice(0,10))+'</span></div>'+
+      '<div class="kv"><b>الأولوية</b><span>'+esc(rep.urgency||c.urgency||'—')+'</span></div>'+
+      '<h2 style="margin-top:14px">الفرضيات (لن تُعرَض للمريض)</h2>'+hypos+
+      (flags.length? '<div class="kv" style="color:var(--red)"><b>علامات خطرة</b><span>'+esc(flags.join(' · '))+'</span></div>':'')+
+      '<h2 style="margin-top:14px">ما ينقص</h2><div>'+missing+'</div>'+
+      (mine.length? '<h2 style="margin-top:14px">مناطق حددها المريض</h2><div>'+mine.map(function(k){return '<span class="pill">'+esc(k.replace(/^s:/,''))+'</span>';}).join('')+'</div>':'')+
+      (need.length? '<h2 style="margin-top:14px">تحتاج فحصاً</h2><div>'+need.map(function(k){return '<span class="pill">'+esc(k.replace(/^s:/,''))+'</span>';}).join('')+'</div>':'')+
+      '<h2 style="margin-top:14px">الخدمات المختارة</h2><div>'+svc+'</div>'+
+      '<h2 style="margin-top:14px">إجابات المريض ('+(c.ai_answers||[]).length+')</h2>'+ans;
+    el('note').value = c.doctor_note || '';
+    el('sendMsg').textContent = '';
+  }
+
+  function send(){
+    if(!S.current) return;
+    var note = el('note').value.trim();
+    if(note.length < 2){ el('sendMsg').className='msg err'; el('sendMsg').textContent='اكتب الرد أولاً'; return; }
+    el('sendMsg').className='msg'; el('sendMsg').textContent='جارٍ الإرسال…';
+    api('doctor_note', { preview_no: S.current.preview_no, note: note }).then(function(r){
+      if(!r.ok){ el('sendMsg').className='msg err'; el('sendMsg').textContent = r.error || 'فشل الإرسال'; return; }
+      el('sendMsg').className='msg ok';
+      el('sendMsg').textContent = r.sent ? '✅ أُرسل للمريض في تليجرام' : '✅ حُفظ — لكن لا يوجد معرّف تليجرام للمريض';
+      S.current.status = 'doctor_reviewed'; S.current.doctor_note = note;
+    }).catch(function(){ el('sendMsg').className='msg err'; el('sendMsg').textContent='تعذّر الاتصال'; });
+  }
+
+  el('loginBtn').onclick = login;
+  el('pass').onkeydown = function(e){ if(e.key==='Enter') login(); };
+  el('refreshBtn').onclick = showList;
+  el('backBtn').onclick = showList;
+  el('sendBtn').onclick = send;
+  el('logoutBtn').onclick = function(){ S.token=''; save(); el('listBox').classList.add('hide'); el('loginBox').classList.remove('hide'); };
+  el('cardBtn').onclick = function(){
+    if(!S.current) return;
+    var u = S.current.card_url || (BASE + '?page=card&preview_no=' + encodeURIComponent(S.current.preview_no));
+    window.open(u,'_blank');
+  };
+
+  var t = restore();
+  if(t){
+    S.token = t;
+    api('doctor_cards', {}).then(function(r){
+      if(r.ok){ S.clinic = r.clinic || {}; showList(); }
+    }).catch(function(){});
+  }
+  window.__DOCSTATE = S;
+})();
+</script>
+</body>
+</html>
