@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>محاكاة الأشعة داخل البوت</title><style>
+ :root{--bg:#0b141a;--in:#1f2c33;--out:#005c4b;--teal:#12a394;--ink:#e9f5f2;--muted:#8aa6a0}
+ *{box-sizing:border-box}
+ body{margin:0;background:#08222b;color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,"Noto Kufi Arabic",sans-serif}
+ .wrap{max-width:470px;margin:0 auto;padding:10px 10px 26px}
+ .phone{background:var(--bg);border-radius:26px;overflow:hidden;border:1px solid #123;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+ .top{background:#17212b;padding:12px 14px;display:flex;gap:10px;align-items:center}
+ .av{width:40px;height:40px;border-radius:50%;background:linear-gradient(160deg,#0e6f66,#12a394);display:flex;align-items:center;justify-content:center;font-size:20px}
+ .top b{font-size:14px;display:block}.top span{font-size:11px;color:#7fb8ad}
+ .chat{padding:12px 10px 16px;height:74vh;overflow-y:auto;background:radial-gradient(circle at 20% 10%,#12303a 0,transparent 40%),radial-gradient(circle at 80% 80%,#123a33 0,transparent 45%),#0e1b21}
+ .msg{max-width:90%;margin:8px 0;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.75;background:var(--in);border-top-right-radius:4px;animation:pop .28s ease}
+ .msg.me{background:var(--out);margin-left:auto;border-radius:14px;border-top-left-radius:4px}
+ .msg.ph{padding:6px}.msg img,.msg svg{width:100%;display:block;border-radius:10px}
+ .msg .cap{padding:7px 4px 0;font-size:12px}
+ .keys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+ .key{background:#22343c;border:1px solid #2d4954;color:#cfe9e4;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer}
+ .key.on{background:#0f6b5e;border-color:#12a394;color:#fff}
+ .doc{background:#101d24;border:1px dashed #1d4a52;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:12px;line-height:1.85}
+ .doc b{color:#9fe6d9}
+ .hint{color:var(--muted);font-size:11px;text-align:center;margin-top:10px}
+ .bar{display:flex;gap:6px;margin-top:10px}
+ .bar button{flex:1;background:#123a3a;border:1px solid #1d5a54;color:#bff0e5;border-radius:11px;padding:11px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer}
+ @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style></head><body><div class="wrap"><div class="phone"><div class="top"><div class="av">📷</div><div style="flex:1"><b>العيادة الذكية</b><span>إرفاق الأشعة — يعمل الآن في البوت</span></div></div><div class="chat" id="chat"></div></div><div class="bar"><button id="again">🔄 إعادة المحاكاة</button></div><div class="hint">محاكاة حقيقية للتدفق: بعد آخر سؤال ⇒ طلب الأشعة ⇒ استقبال الصورة ⇒ وصولها للطبيب ⇒ ضمّها للتقرير.</div><div class="hint" style="margin-top:6px">جميع الحقوق محفوظة © · إدارة النظام: smartclinic1997@gmail.com</div></div><script>
+const chat=document.getElementById('chat');
+let step=0, imgs=0;
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const scroll=()=>chat.scrollTop=chat.scrollHeight;
+const bot=h=>{const m=el('div','msg',h);chat.appendChild(m);scroll();return m;};
+const me=h=>{const m=el('div','msg me',h);chat.appendChild(m);scroll();return m;};
+const XRAY=`<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+<rect width="300" height="220" fill="#0a0f12"/>
+<ellipse cx="150" cy="112" rx="118" ry="96" fill="#101a1f"/>
+<path d="M150 30c-26 0-42 14-46 34-3 16-6 30-6 52 0 44 26 74 52 74s52-30 52-74c0-22-3-36-6-52-4-20-20-34-46-34z" fill="#c9d6d3" opacity=".82"/>
+<path d="M150 52v96" stroke="#6f8a86" stroke-width="4" opacity=".8"/>
+<path d="M92 96c-14 6-20 22-18 40 2 18 10 30 18 34" stroke="#e8f2ef" stroke-width="10" fill="none" opacity=".55"/>
+<path d="M208 96c14 6 20 22 18 40-2 18-10 30-18 34" stroke="#e8f2ef" stroke-width="10" fill="none" opacity=".55"/>
+<path d="M120 66c-12 6-18 18-18 30M180 66c12 6 18 18 18 30" stroke="#8fa8a3" stroke-width="3" fill="none"/>
+<circle cx="128" cy="120" r="17" fill="#f2f8f6" opacity=".35"/>
+<circle cx="176" cy="126" r="13" fill="#f2f8f6" opacity=".28"/>
+<text x="150" y="206" text-anchor="middle" font-size="11" fill="#6f8a86" font-family="Tahoma">صورة أشعة توضيحية</text>
+</svg>`;
+
+function kinds(){
+  const b=el('div','msg');
+  const k=el('div','keys');
+  ['أشعة سينية X-ray','مقطعية CT','رنين MRI','سونار','إيكو/تخطيط','أخرى','⏭️ تخطّي الأشعة'].forEach(t=>{
+    const d=el('div','key',t); d.onclick=()=>{ d.classList.add('on'); me(t); setTimeout(sendPhoto,420); }; k.appendChild(d);
+  });
+  b.appendChild(k); chat.appendChild(b); scroll();
+}
+function sendPhoto(){
+  const m=el('div','msg ph','<div style="background:#0a0f12;border-radius:10px;overflow:hidden">'+XRAY+'</div><div class="cap">🖼️ صورة الأشعة</div>');
+  chat.insertBefore(m, chat.lastChild); scroll();
+  setTimeout(()=>{ bot('✅ <b>وصلت الأشعة</b> (مقطعية CT)<br>📎 المرفق معك: '+(++imgs)+'<br><br>هل تريد إضافة غيرها؟'); after(); },700);
+}
+function after(){
+  const b=el('div','msg'); const k=el('div','keys');
+  [['➕ إضافة أشعة أخرى',()=>{ bot('📷 اختر نوع الأشعة:'); kinds(); }],['✅ إنهاء وإرسال المعاينة',()=>finish()]].forEach(([t,fn])=>{
+    const d=el('div','key',t); d.onclick=fn; k.appendChild(d);
+  });
+  b.appendChild(k); chat.appendChild(b); scroll();
+}
+function finish(){
+  me('✅ إنهاء وإرسال المعاينة');
+  bot('🩺 شكراً لك، المعلومات وصلت — جارٍ تجهيز المعاينة للطبيب…');
+  setTimeout(()=>{
+    const d=el('div','doc',`📎 <b>ما وصل للطبيب فوراً</b><br>📷 أشعة مرفقة (${imgs})<br>• مقطعية CT<br><br>🗂️ وتُضاف داخل التقرير السريري:<br><i>📷 أشعة مرفقة (${imgs})<br>1. مقطعية CT</i><br><br>🔒 الأشعة تُحفظ بمرجع تليجرام — بلا تخزين خارجي.`);
+    chat.appendChild(d); scroll();
+  },600);
+}
+function start(){
+  chat.innerHTML=''; step=0; imgs=0;
+  bot('أهلاً بك عميلنا العزيز 🌿<br>انتهت أسئلة المعاينة — هل لديك أشعة تريد إرفاقها؟');
+  setTimeout(kinds, 350);
+}
+document.getElementById('again').onclick=start;
+start();
+</script></body></html>
